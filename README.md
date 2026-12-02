@@ -15,7 +15,7 @@ make setup     # install dependencies
 make all       # generate synthetic data -> load into DuckDB -> dbt build (models + tests)
 ```
 
-Expected: `Done. PASS=37 WARN=0 ERROR=0` (4 staging models + 33 tests).
+Expected: `Done. PASS=52 WARN=0 ERROR=0` (6 models + 46 tests).
 
 Explore the warehouse:
 

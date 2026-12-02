@@ -1,0 +1,34 @@
+version: 2
+
+models:
+  - name: int_calendar
+    description: One row per calendar day from the first account activity to the latest price.
+    columns:
+      - name: calendar_date
+        tests: [unique, not_null]
+      - name: is_trading_day
+        tests: [not_null]
+      - name: financial_year
+        description: Australian financial year (1 July to 30 June), named by the year it ends in.
+        tests: [not_null]
+
+  - name: int_prices_daily
+    description: >
+      One row per ticker per calendar day. close is the last known close on or before the day
+      (forward-filled), close_aud converts it at the latest RBA rate on or before the day.
+    columns:
+      - name: calendar_date
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('int_calendar')
+                field: calendar_date
+      - name: ticker
+        tests: [not_null]
+      - name: close
+        tests: [not_null]
+      - name: usd_per_aud
+        tests: [not_null]
+      - name: close_aud
+        tests: [not_null]
