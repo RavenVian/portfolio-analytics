@@ -15,7 +15,7 @@ make setup     # install dependencies
 make all       # generate synthetic data -> load into DuckDB -> dbt build (models + tests)
 ```
 
-Expected: `Done. PASS=17 WARN=0 ERROR=0`.
+Expected: `Done. PASS=37 WARN=0 ERROR=0` (4 staging models + 33 tests).
 
 Explore the warehouse:
 
@@ -38,7 +38,7 @@ python -c "import duckdb; print(duckdb.connect('warehouse/portfolio.duckdb').sql
 | Path | What lives there |
 | --- | --- |
 | `ingest/` | Synthetic data generator and the DuckDB loader |
-| `dbt/models/staging/` | One cleaned model per raw table (`stg_trades` done) |
+| `dbt/models/staging/` | One cleaned model per raw table (all four done) |
 | `dbt/models/intermediate/` | Positions, cash, lots, FIFO matches (weeks 2–3) |
 | `dbt/models/marts/` | Gains, portfolio value, returns (weeks 3–4) |
 | `dbt/tests/` | Business-rule SQL tests (a test passes when it returns zero rows) |

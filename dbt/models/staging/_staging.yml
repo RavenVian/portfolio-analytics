@@ -30,3 +30,58 @@ models:
         tests: [not_null]
       - name: gross_value_aud
         tests: [not_null]
+
+  - name: stg_cash_movements
+    description: >
+      One row per cash event. signed_amount is positive when money comes in, in the event's
+      own currency; signed_amount_aud converts it at the RBA rate on or before the date.
+      is_external_flow is true only for deposits and withdrawals.
+    columns:
+      - name: movement_id
+        tests: [unique, not_null]
+      - name: movement_date
+        tests: [not_null]
+      - name: movement_type
+        tests:
+          - accepted_values:
+              arguments:
+                values: ['DEPOSIT', 'WITHDRAWAL', 'DIVIDEND', 'FEE', 'FX_CONVERSION']
+      - name: currency
+        tests:
+          - accepted_values:
+              arguments:
+                values: ['AUD', 'USD']
+      - name: ticker
+        description: Set for dividends only; null for every other event type.
+        tests:
+          - relationships:
+              arguments:
+                to: ref('stg_prices')
+                field: ticker
+      - name: usd_per_aud
+        tests: [not_null]
+      - name: signed_amount_aud
+        tests: [not_null]
+
+  - name: stg_prices
+    description: One row per ticker per trading day, deduplicated. Close is in the ticker's own currency.
+    columns:
+      - name: price_date
+        tests: [not_null]
+      - name: ticker
+        tests: [not_null]
+      - name: currency
+        tests:
+          - accepted_values:
+              arguments:
+                values: ['AUD', 'USD']
+      - name: close
+        tests: [not_null]
+
+  - name: stg_fx_rates
+    description: One row per trading day. usd_per_aud is the RBA quote (US dollars per 1 AUD).
+    columns:
+      - name: rate_date
+        tests: [unique, not_null]
+      - name: usd_per_aud
+        tests: [not_null]
