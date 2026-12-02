@@ -1,7 +1,11 @@
 """Generate a realistic, fully synthetic portfolio so the repo runs without real data.
 
-Writes four CSVs to data/synthetic/ with the same columns your real loaders must produce:
-    trades.csv, cash_movements.csv, prices.csv, fx_rates.csv
+Writes five CSVs to data/synthetic/ with the same columns your real loaders must produce:
+    trades.csv, cash_movements.csv, prices.csv, fx_rates.csv, broker_statements.csv
+
+broker_statements.csv plays the role of your monthly broker statements: the generator writes
+down what it holds and how much cash it has at each month end, from its OWN running totals.
+dbt never sees those totals, so the reconciliation tests compare two independent calculations.
 
 The generator tracks cash per currency so balances never go negative, and never sells
 more units than are held. Fixed seed = identical output every run.
@@ -77,8 +81,21 @@ def build(out_dir: Path) -> None:
         # cash leg is derived from trades in dbt; track it here only to keep balances valid
         bal[ccy] = round(bal[ccy] + (-(value + fee) if side == "BUY" else value - fee), 2)
 
+    statements = []
+
+    def statement(date):
+        """Snapshot holdings and cash the way a broker statement would: only non-zero positions."""
+        for t, q in held.items():
+            if q:
+                statements.append({"statement_date": date, "line_type": "POSITION", "ticker": t,
+                                   "currency": TICKERS[t][1], "quantity": q, "cash_balance": None})
+        for ccy, b in bal.items():
+            statements.append({"statement_date": date, "line_type": "CASH", "ticker": None,
+                               "currency": ccy, "quantity": None, "cash_balance": b})
+
     month_starts = days.to_series().groupby([days.year, days.month]).first()
-    for i, d in enumerate(month_starts):
+    month_ends = days.to_series().groupby([days.year, days.month]).last()
+    for i, (d, month_end) in enumerate(zip(month_starts, month_ends)):
         cash_event(d.date(), "DEPOSIT", 1500.0, "AUD")
         # ASX ETFs every month
         for t in ("IVV", "NDQ"):
@@ -107,6 +124,9 @@ def build(out_dir: Path) -> None:
             for t in ("IVV", "NDQ"):
                 if held[t]:
                     cash_event(d.date(), "DIVIDEND", round(held[t] * closes[t].loc[d] * 0.004, 2), "AUD", t)
+        # All of this month's activity happens on its first business day, so the month-end
+        # statement is the state after it.
+        statement(month_end.date())
 
     assert min(held.values()) >= 0, "generator oversold a position"
     assert min(bal.values()) >= 0, "generator overdrew cash"
@@ -117,8 +137,10 @@ def build(out_dir: Path) -> None:
     pd.DataFrame(price_rows).to_csv(out_dir / "prices.csv", index=False)
     pd.DataFrame({"date": [d.date() for d in days], "usd_per_aud": fx_series.values}).to_csv(
         out_dir / "fx_rates.csv", index=False)
+    pd.DataFrame(statements).to_csv(out_dir / "broker_statements.csv", index=False)
     print(f"Wrote {len(trades)} trades, {len(cash)} cash movements, "
-          f"{len(price_rows)} prices, {len(days)} FX rates to {out_dir}")
+          f"{len(price_rows)} prices, {len(days)} FX rates, "
+          f"{len(statements)} statement lines to {out_dir}")
 
 
 if __name__ == "__main__":

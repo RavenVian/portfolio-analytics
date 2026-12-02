@@ -85,3 +85,21 @@ models:
         tests: [unique, not_null]
       - name: usd_per_aud
         tests: [not_null]
+
+  - name: stg_broker_statements
+    description: >
+      Month-end broker statement lines. POSITION lines carry ticker and quantity; CASH lines carry
+      currency and cash_balance. Synthetic statements come from the generator's own running totals.
+    columns:
+      - name: statement_date
+        tests: [not_null]
+      - name: line_type
+        tests:
+          - accepted_values:
+              arguments:
+                values: ['POSITION', 'CASH']
+      - name: currency
+        tests:
+          - accepted_values:
+              arguments:
+                values: ['AUD', 'USD']

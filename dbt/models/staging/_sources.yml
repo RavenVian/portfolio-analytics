@@ -18,3 +18,5 @@ sources:
         columns:
           - name: date
             tests: [unique, not_null]
+      - name: broker_statements
+        description: Month-end statement lines (positions and cash), used only for reconciliation.

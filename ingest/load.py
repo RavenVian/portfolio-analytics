@@ -31,6 +31,12 @@ SCHEMAS = {
     },
     "prices": {"date": "DATE", "ticker": "VARCHAR", "close": "DECIMAL(18,4)", "currency": "VARCHAR"},
     "fx_rates": {"date": "DATE", "usd_per_aud": "DECIMAL(10,6)"},
+    # Month-end broker statement lines, used only to reconcile. Loaded like the other raw files
+    # (not as a dbt seed) because seeds are committed to git, and real statements must not be.
+    "broker_statements": {
+        "statement_date": "DATE", "line_type": "VARCHAR", "ticker": "VARCHAR", "currency": "VARCHAR",
+        "quantity": "DECIMAL(18,4)", "cash_balance": "DECIMAL(18,2)",
+    },
 }
 
 

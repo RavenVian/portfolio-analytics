@@ -15,7 +15,7 @@ make setup     # install dependencies
 make all       # generate synthetic data -> load into DuckDB -> dbt build (models + tests)
 ```
 
-Expected: `Done. PASS=52 WARN=0 ERROR=0` (6 models + 46 tests).
+Expected: `Done. PASS=71 WARN=0 ERROR=0` (9 models + 62 tests).
 
 Explore the warehouse:
 
@@ -29,7 +29,10 @@ python -c "import duckdb; print(duckdb.connect('warehouse/portfolio.duckdb').sql
 2. Write `ingest/adapt_<broker>.py` that renames the export's columns to match the schemas in
    `ingest/load.py` and saves `trades.csv` and `cash_movements.csv` to `data/real/`.
 3. Add real `prices.csv` and `fx_rates.csv` (RBA daily rates, USD per AUD) to `data/real/`.
-4. `make load SOURCE=real && make build`
+4. Copy the month-end holdings and cash from your broker statements into
+   `data/real/broker_statements.csv` (columns: statement_date, line_type POSITION/CASH, ticker,
+   currency, quantity, cash_balance). The reconciliation tests check every model against these.
+5. `make load SOURCE=real && make build`
 
 `data/real/` is git-ignored: real financial data never gets committed.
 
