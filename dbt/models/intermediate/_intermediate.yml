@@ -32,3 +32,36 @@ models:
         tests: [not_null]
       - name: close_aud
         tests: [not_null]
+
+  - name: int_positions_daily
+    description: One row per ticker per calendar day from its first trade. quantity_held is units held at end of day (trade-date basis).
+    columns:
+      - name: calendar_date
+        tests: [not_null]
+      - name: ticker
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_trades')
+                field: ticker
+      - name: market
+        tests:
+          - accepted_values:
+              arguments:
+                values: ['ASX', 'US']
+      - name: quantity_held
+        tests: [not_null]
+
+  - name: int_cash_daily
+    description: One row per currency per calendar day. cash_balance is end-of-day cash in that currency, from trades plus cash movements.
+    columns:
+      - name: calendar_date
+        tests: [not_null]
+      - name: currency
+        tests:
+          - accepted_values:
+              arguments:
+                values: ['AUD', 'USD']
+      - name: cash_balance
+        tests: [not_null]
