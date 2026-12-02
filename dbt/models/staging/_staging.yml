@@ -1,0 +1,32 @@
+version: 2
+
+models:
+  - name: stg_trades
+    description: One row per trade, signed, with money values in trade currency and AUD.
+    columns:
+      - name: trade_id
+        tests: [unique, not_null]
+      - name: trade_date
+        tests: [not_null]
+      - name: ticker
+        tests: [not_null]
+      - name: market
+        tests:
+          - accepted_values:
+              arguments:
+                values: ['ASX', 'US']
+      - name: side
+        tests:
+          - accepted_values:
+              arguments:
+                values: ['BUY', 'SELL']
+      - name: currency
+        tests:
+          - accepted_values:
+              arguments:
+                values: ['AUD', 'USD']
+      - name: usd_per_aud
+        description: 1.0 for AUD trades; RBA USD-per-AUD rate on or before trade_date for USD trades.
+        tests: [not_null]
+      - name: gross_value_aud
+        tests: [not_null]

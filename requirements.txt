@@ -1,0 +1,7 @@
+duckdb>=1.1
+dbt-core>=1.10
+dbt-duckdb>=1.9
+pandas>=2.2
+numpy>=1.26
+scipy>=1.13      # week 4: XIRR / money-weighted return
+streamlit>=1.40  # week 5: dashboard

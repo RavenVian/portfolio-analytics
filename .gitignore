@@ -1,0 +1,14 @@
+# Real financial data never leaves your laptop
+data/real/*
+!data/real/.gitkeep
+
+# Built artefacts
+warehouse/*.duckdb
+warehouse/*.wal
+dbt/target/
+dbt/logs/
+dbt/dbt_packages/
+__pycache__/
+.venv/
+.DS_Store
+dbt/.user.yml
