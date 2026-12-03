@@ -15,7 +15,14 @@ make setup     # install dependencies
 make all       # generate synthetic data -> load into DuckDB -> dbt build (models + tests)
 ```
 
-Expected: `Done. PASS=71 WARN=0 ERROR=0` (9 models + 62 tests).
+Expected: `Done. PASS=120 WARN=0 ERROR=0` (16 models + 100 data tests + 4 unit tests), then the
+money-weighted return check: `selftest OK: xirr = 0.373362534 (Excel: 0.373362535)`.
+
+Open the dashboard (overview, holdings, tax parcels, currency vs price):
+
+```bash
+make app
+```
 
 Explore the warehouse:
 

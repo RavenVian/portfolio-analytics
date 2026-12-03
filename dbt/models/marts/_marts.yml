@@ -1,0 +1,135 @@
+version: 2
+
+models:
+  - name: fct_realised_gains
+    description: One row per sale matched to a lot. Gross gain in AUD, days held, the 50% CGT discount flag, and the Australian financial year of the sale.
+    columns:
+      - name: match_id
+        tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('int_lot_matches')
+                field: match_id
+      - name: gain_aud
+        tests: [not_null]
+      - name: discount_eligible
+        tests: [not_null]
+      - name: financial_year
+        tests: [not_null]
+
+  - name: fct_unrealised_gains
+    description: One row per lot with unsold units, valued at the latest price in AUD.
+    columns:
+      - name: lot_id
+        tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('int_lots')
+                field: lot_id
+      - name: market_value_aud
+        tests: [not_null]
+
+  - name: fct_portfolio_daily
+    description: One row per calendar day. Holdings, cash and total value in AUD, plus external flows (deposits and withdrawals only).
+    columns:
+      - name: calendar_date
+        tests: [unique, not_null]
+      - name: total_value_aud
+        tests: [not_null]
+      - name: external_flow_aud
+        tests: [not_null]
+
+  - name: fct_returns_daily
+    description: One row per calendar day. Daily and cumulative time-weighted return, IVV price-return benchmark, and drawdown.
+    columns:
+      - name: calendar_date
+        tests: [unique, not_null]
+      - name: daily_return
+        tests: [not_null]
+      - name: cumulative_twr
+        tests: [not_null]
+      - name: drawdown
+        tests: [not_null]
+
+  - name: fct_return_attribution
+    description: One row per ticker per Australian financial year. Splits the AUD return into local price return and currency return.
+    columns:
+      - name: ticker
+        tests: [not_null]
+      - name: total_aud_return
+        tests: [not_null]
+
+unit_tests:
+
+  - name: fifo_buy_10_buy_5_sell_12
+    description: The brief's example. Selling 12 uses all 10 units of lot 1, then 2 of lot 2.
+    model: int_lot_matches
+    given:
+      - input: ref('stg_trades')
+        rows:
+          - {trade_id: S1, ticker: IVV, side: SELL, trade_date: 2025-03-01, quantity: 12, price: 60, brokerage: 3, usd_per_aud: 1}
+      - input: ref('int_lots')
+        rows:
+          - {lot_id: B1, ticker: IVV, acquired_date: 2024-01-02, quantity: 10, cost_base: 503, cost_base_aud: 503, range_start: 0,  range_end: 10}
+          - {lot_id: B2, ticker: IVV, acquired_date: 2024-02-01, quantity: 5,  cost_base: 278, cost_base_aud: 278, range_start: 10, range_end: 15}
+    expect:
+      rows:
+        - {sale_id: S1, lot_id: B1, matched_quantity: 10}
+        - {sale_id: S1, lot_id: B2, matched_quantity: 2}
+
+  - name: fifo_sale_spanning_three_lots
+    description: A second sale starts part-way through lot 2 and runs into lot 4, skipping nothing.
+    model: int_lot_matches
+    given:
+      - input: ref('stg_trades')
+        rows:
+          - {trade_id: S1, ticker: NDQ, side: SELL, trade_date: 2025-01-02, quantity: 6,  price: 50, brokerage: 3, usd_per_aud: 1}
+          - {trade_id: S2, ticker: NDQ, side: SELL, trade_date: 2025-06-02, quantity: 12, price: 55, brokerage: 3, usd_per_aud: 1}
+      - input: ref('int_lots')
+        rows:
+          - {lot_id: B1, ticker: NDQ, acquired_date: 2024-01-02, quantity: 4, cost_base: 160, cost_base_aud: 160, range_start: 0,  range_end: 4}
+          - {lot_id: B2, ticker: NDQ, acquired_date: 2024-02-01, quantity: 5, cost_base: 205, cost_base_aud: 205, range_start: 4,  range_end: 9}
+          - {lot_id: B3, ticker: NDQ, acquired_date: 2024-03-01, quantity: 3, cost_base: 129, cost_base_aud: 129, range_start: 9,  range_end: 12}
+          - {lot_id: B4, ticker: NDQ, acquired_date: 2024-04-01, quantity: 8, cost_base: 352, cost_base_aud: 352, range_start: 12, range_end: 20}
+    expect:
+      rows:
+        - {sale_id: S1, lot_id: B1, matched_quantity: 4}
+        - {sale_id: S1, lot_id: B2, matched_quantity: 2}
+        - {sale_id: S2, lot_id: B2, matched_quantity: 3}
+        - {sale_id: S2, lot_id: B3, matched_quantity: 3}
+        - {sale_id: S2, lot_id: B4, matched_quantity: 6}
+
+  - name: cgt_discount_needs_more_than_12_months
+    description: Held exactly 12 months is NOT eligible (ATO excludes the purchase and sale days); 12 months and a day is.
+    model: fct_realised_gains
+    given:
+      - input: ref('int_lot_matches')
+        rows:
+          - {match_id: M1, sale_id: S1, lot_id: B1, ticker: IVV, acquired_date: 2024-01-01, sale_date: 2025-01-01, matched_quantity: 1, cost_base_aud: 50, proceeds_aud: 60}
+          - {match_id: M2, sale_id: S2, lot_id: B1, ticker: IVV, acquired_date: 2024-01-01, sale_date: 2025-01-02, matched_quantity: 1, cost_base_aud: 50, proceeds_aud: 60}
+    expect:
+      rows:
+        - {match_id: M1, discount_eligible: false, financial_year: 2025, gain_aud: 10}
+        - {match_id: M2, discount_eligible: true,  financial_year: 2025, gain_aud: 10}
+
+  - name: twr_deposit_on_flat_day_is_zero
+    description: A deposit on a day prices don't move must not show up as a return.
+    model: fct_returns_daily
+    given:
+      - input: ref('fct_portfolio_daily')
+        rows:
+          - {calendar_date: 2025-01-01, total_value_aud: 1000, external_flow_aud: 1000}
+          - {calendar_date: 2025-01-02, total_value_aud: 1500, external_flow_aud: 500}
+          - {calendar_date: 2025-01-03, total_value_aud: 1875, external_flow_aud: 0}
+      - input: ref('int_prices_daily')
+        rows:
+          - {calendar_date: 2025-01-01, ticker: IVV, close_aud: 50}
+    expect:
+      rows:
+        - {calendar_date: 2025-01-01, daily_return: 0.0}
+        - {calendar_date: 2025-01-02, daily_return: 0.0}
+        - {calendar_date: 2025-01-03, daily_return: 0.25}

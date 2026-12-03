@@ -1,0 +1,29 @@
+# Nightly refresh: rebuild the synthetic portfolio from scratch and run every dbt test.
+# Green three nights running is the Week 5 done-check. Real data never runs here: data/real/
+# is git-ignored, so CI only ever sees the synthetic generator.
+name: nightly-refresh
+
+on:
+  schedule:
+    - cron: "0 16 * * *"   # 16:00 UTC = 2-3 am Melbourne
+  push:
+    branches: [main]
+  workflow_dispatch:       # "Run workflow" button in the Actions tab
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: make all
+      - name: Upload dbt test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dbt-run-results
+          path: dbt/target/run_results.json

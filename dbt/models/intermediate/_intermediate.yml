@@ -65,3 +65,37 @@ models:
                 values: ['AUD', 'USD']
       - name: cash_balance
         tests: [not_null]
+
+  - name: int_lots
+    description: One row per purchase (tax parcel), with cost base in trade currency and AUD and its FIFO range [range_start, range_end) on the ticker's running count of units bought.
+    columns:
+      - name: lot_id
+        tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_trades')
+                field: trade_id
+      - name: cost_base_aud
+        tests: [not_null]
+
+  - name: int_lot_matches
+    description: One row per (sale, lot) pair under FIFO, from a range-overlap join. Cost base and proceeds are shared out by matched quantity.
+    columns:
+      - name: match_id
+        tests: [unique, not_null]
+      - name: sale_id
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_trades')
+                field: trade_id
+      - name: lot_id
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('int_lots')
+                field: lot_id
