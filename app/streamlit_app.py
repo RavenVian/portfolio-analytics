@@ -35,14 +35,21 @@ def ensure_warehouse() -> None:
     """Run the pipeline once if there's no warehouse: generate -> load -> dbt build -> MWR."""
     if DB.exists():
         return
+    # Each step runs from the same folder as in the Makefile. dbt must run from inside dbt/,
+    # because profiles.yml points at ../warehouse/portfolio.duckdb relative to that folder.
     steps = [
-        [sys.executable, "ingest/generate_synthetic.py"],
-        [sys.executable, "ingest/load.py", "--source", "synthetic"],
-        [sys.executable, "-m", "dbt.cli.main", "build", "--project-dir", "dbt", "--profiles-dir", "dbt"],
-        [sys.executable, "analysis/mwr.py"],
+        ([sys.executable, "ingest/generate_synthetic.py"], ROOT),
+        ([sys.executable, "ingest/load.py", "--source", "synthetic"], ROOT),
+        ([sys.executable, "-m", "dbt.cli.main", "build", "--profiles-dir", "."], ROOT / "dbt"),
+        ([sys.executable, "analysis/mwr.py"], ROOT),
     ]
-    for cmd in steps:
-        subprocess.run(cmd, cwd=ROOT, check=True)
+    try:
+        for cmd, cwd in steps:
+            subprocess.run(cmd, cwd=cwd, check=True)
+    except Exception:
+        # Don't leave a half-built warehouse behind, or the next visit would skip the build.
+        DB.unlink(missing_ok=True)
+        raise
 
 
 @st.cache_data(ttl=3600)
