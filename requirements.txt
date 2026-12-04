@@ -5,3 +5,4 @@ pandas>=2.2
 numpy>=1.26
 scipy>=1.13      # week 4: XIRR / money-weighted return
 streamlit>=1.40  # week 5: dashboard
+yfinance>=0.2  # real data: daily prices (ingest/fetch_market_data.py)
