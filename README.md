@@ -4,7 +4,7 @@
 FIFO tax parcels, CGT-discounted gains and time- and money-weighted returns in AUD, and
 reconciles every month-end to the broker statement to the cent.**
 
-**[dbt docs and lineage graph](https://ravenvian.github.io/portfolio-analytics/)** · [One-page write-up](docs/writeup.md)
+**[Live dashboard](https://raven-portfolio-analytics.streamlit.app/)** · **[dbt docs and lineage graph](https://ravenvian.github.io/portfolio-analytics/)** · [One-page write-up](docs/writeup.md)
 
 ![Dashboard overview](docs/dashboard.png)
 
